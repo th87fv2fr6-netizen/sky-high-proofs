@@ -78,6 +78,7 @@ def page(sh, base):
         t = rep(t, "grid.innerHTML=view.map(cardHTML).join('');",
                 "grid.innerHTML=view.map((p,k)=>(filter==='all'&&(k===0||view[k-1][4]!==p[4])?'<h2 class=\"sec\">'+GL[p[4]]+'</h2>':'')+cardHTML(p)).join('');")
         t = rep(t, '.toast{', '.sec{grid-column:1/-1;column-span:all;font:600 18px var(--body);margin:14px 0 2px}\n.toast{')
+        t = rep(t, '.frame img{display:block;width:100%;height:auto}', '.frame img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}')
         t = rep(t, "const P=", f"const GROUPS={json.dumps(G)};const GL=Object.fromEntries(GROUPS);\nconst P=")
         t = t.replace(json.dumps(rows0, separators=(',', ':')), json.dumps(rows, separators=(',', ':')), 1)
     if any(p[3] == 'h' for p in photos):

@@ -51,7 +51,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .frame{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;position:relative}
 .frame::after,.wm::after{content:"";position:absolute;inset:0;pointer-events:none;background:url(/watermark.png) center/52% auto no-repeat;opacity:.55;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
 .frame img,.lb img{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.frame img{display:block;width:100%;height:auto}
+.frame img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover}
 .meta{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:10px;pointer-events:none;
   background:linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0))}
 .num{font-family:var(--mono);font-size:12px;color:#fff;letter-spacing:.04em}
