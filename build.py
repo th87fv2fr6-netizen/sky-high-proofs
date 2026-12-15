@@ -18,7 +18,7 @@ Exception: shoots with "local_images": true (AutoHDR's new editor, which only se
 Run:  python3 build.py   -> writes site/<slug>/index.html for every shoot.
 Logo lives at site/logo.png.
 """
-import json, os, glob, re
+import json, os, glob, re, html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, 'site')
@@ -41,6 +41,7 @@ def page(sh, base):
     # e.g. a ground library and a drone library); those get a full image URL
     rows = [[i + 1, display_name(p[0]), p[1], p[2], p[3],
              (CDN + p[4] + '/processed/' + p[0]) if len(p) > 4 and p[4] else p[0]] for i, p in enumerate(photos)]
+    rows0 = rows
     t = base.replace('__DATA__', json.dumps(rows, separators=(',', ':')))
     t = rep(t, '<title>The Bonobo Proofs</title>', f"<title>{sh['title']} Proofs</title>")
     t = rep(t, 'Photo proofs · Shot 31 Oct 2026', sh.get('eyebrow', 'Photo proofs'))
@@ -64,12 +65,27 @@ def page(sh, base):
         t = rep(t, 'function cardHTML(p){const [i,n,w,h]=p;return `<figure class="card${',
                 'function cardHTML(p){const [i,n,w,h]=p;return `<figure class="card${p[4]===\'a\'?\' aerial\':\'\'}${')
         t = rep(t, '.card{break-inside:avoid;margin-bottom:0;', '.card:not(.aerial)+.card.aerial{grid-column-start:1}\n.card{break-inside:avoid;margin-bottom:0;')
+    if sh.get('groups'):   # named groups, e.g. [["board","Boardroom"],...]; photo kind = group key
+        G = sh['groups']; order = {k: n for n, (k, _) in enumerate(G)}
+        photos.sort(key=lambda p: order.get(p[3], 99))
+        rows = [[i + 1, display_name(p[0]), p[1], p[2], p[3], p[0]] for i, p in enumerate(photos)]
+        tabs = ''.join(f'<button class="tab" data-f="{k}" aria-pressed="false">{html.escape(l)}<span class="n" id="n-{k}"></span></button>\n' for k, l in G)
+        t = rep(t, '<button class="tab" data-f="g" aria-pressed="false">Interior &amp; exterior<span class="n" id="n-g"></span></button>\n', tabs)
+        t = rep(t, '<button class="tab" data-f="a" aria-pressed="false">Aerial<span class="n" id="n-a"></span></button>\n', '')
+        t = rep(t, "document.getElementById('n-g').textContent=P.filter(p=>p[4]==='g').length;",
+                "GROUPS.forEach(([k])=>document.getElementById('n-'+k).textContent=P.filter(p=>p[4]===k).length);")
+        t = rep(t, "document.getElementById('n-a').textContent=P.filter(p=>p[4]==='a').length;", '')
+        t = rep(t, "grid.innerHTML=view.map(cardHTML).join('');",
+                "grid.innerHTML=view.map((p,k)=>(filter==='all'&&(k===0||view[k-1][4]!==p[4])?'<h2 class=\"sec\">'+GL[p[4]]+'</h2>':'')+cardHTML(p)).join('');")
+        t = rep(t, '.toast{', '.sec{grid-column:1/-1;column-span:all;font:600 18px var(--body);margin:14px 0 2px}\n.toast{')
+        t = rep(t, "const P=", f"const GROUPS={json.dumps(G)};const GL=Object.fromEntries(GROUPS);\nconst P=")
+        t = t.replace(json.dumps(rows0, separators=(',', ':')), json.dumps(rows, separators=(',', ':')), 1)
     if any(p[3] == 'h' for p in photos):
         t = rep(t, '<button class="tab" data-f="g" aria-pressed="false">',
                 '<button class="tab" data-f="h" aria-pressed="false">Headshots<span class="n" id="n-h"></span></button>\n<button class="tab" data-f="g" aria-pressed="false">')
         t = rep(t, "document.getElementById('n-g').textContent=P.filter(p=>p[4]==='g').length;",
                 "document.getElementById('n-g').textContent=P.filter(p=>p[4]==='g').length;document.getElementById('n-h').textContent=P.filter(p=>p[4]==='h').length;")
-    if not any(p[3] == 'a' for p in photos):
+    if not any(p[3] == 'a' for p in photos) and not sh.get('groups'):
         t = rep(t, '<button class="tab" data-f="g" aria-pressed="false">Interior &amp; exterior<span class="n" id="n-g"></span></button>\n', '')
         t = rep(t, '<button class="tab" data-f="a" aria-pressed="false">Aerial<span class="n" id="n-a"></span></button>\n', '')
         t = rep(t, "document.getElementById('n-g').textContent=P.filter(p=>p[4]==='g').length;", '')
