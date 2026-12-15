@@ -207,9 +207,12 @@ document.getElementById('send').addEventListener('click',()=>{const f=document.g
 document.getElementById('sendbox').addEventListener('submit',async e=>{
   e.preventDefault();const t=document.getElementById('toast'),b=document.getElementById('sendgo');b.disabled=true;
   const v=id=>document.getElementById(id).value;
-  const body=new URLSearchParams({'form-name':'proof-selection',property:PROPERTY,name:v('sname'),email:v('semail'),note:v('snote'),count:String(picked.size),selection:listText()});
-  try{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
-    if(!r.ok)throw 0;document.getElementById('sendbox').hidden=true;t.textContent='Sent. Thanks, we\'ll take it from here.'}
+  const data={property:PROPERTY,name:v('sname'),email:v('semail'),note:v('snote'),count:String(picked.size),selection:listText()};
+  const ok=p=>p.then(r=>{if(!r.ok)throw 0;return true});
+  const direct=ok(fetch('/api/send-selection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}));
+  const backup=ok(fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({'form-name':'proof-selection',...data})}));
+  try{await Promise.any([direct,backup]);
+    document.getElementById('sendbox').hidden=true;t.textContent='Sent. Thanks, we\'ll take it from here.'}
   catch(err){t.textContent='Couldn\'t send. Press Copy list and email it to jayce@skyhighphotography.com.au instead.'}
   b.disabled=false;
 });
